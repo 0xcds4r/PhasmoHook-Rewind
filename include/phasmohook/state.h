@@ -1,0 +1,66 @@
+// Snapshot of the game state read from memory (no il2cpp calls).
+#pragma once
+
+#include <stddef.h>
+#include <stdint.h>
+
+// Where the player currently is.
+enum {
+    PHASE_UNKNOWN = 0,
+    PHASE_MENU,      // no Network.instance: main menu / not connected
+    PHASE_LOBBY,     // Network up, no LevelController: lobby / waiting
+    PHASE_LOADING,   // LevelController but the ghost is not spawned yet
+    PHASE_CONTRACT,  // level + ghost present
+    PHASE_DEAD       // player.isDead inside a contract
+};
+
+typedef struct {
+    int phase;
+    char player_room[48];
+    char ghost[128];
+    char ghost_room[48];          // favourite room
+    char ghost_current_room[48];  // where the ghost is right now
+    int hunting;
+    int journal_open;
+    int have_interaction;
+    float interaction[3];
+    int have_player;
+    int have_ghost;
+    int ready;
+    unsigned long long ghost_object;
+    unsigned long long bone_object;
+    unsigned long long fuse_object;
+    unsigned long long players[4];
+    char player_names[4][64];
+    int player_count;
+    unsigned long long cursed[7];
+    int cursed_count;
+    unsigned char cursed_flags[7];  // bit0 in use, bit1 broken
+    float sanity;                   // 100 = sane
+    int have_sanity;
+    float stamina;                  // 0..3
+    int have_stamina;
+    float ghost_speed;
+    int have_ghost_speed;
+    unsigned long long player_object;
+    unsigned long long camera;
+} GameState;
+
+// Opens /proc/self/mem and resolves the classes. Expensive (a few seconds, one
+// pass over writable memory); call once from a background thread.
+void gamestate_init(void);
+
+// Cheap refresh of the cached addresses; fills `state` with the current values.
+void gamestate_poll(GameState *state);
+
+// Retries unresolved classes. A class whose static singleton is null (a level
+// controller outside a contract) cannot be confirmed yet, so this has to be
+// called again later. Expensive: call a few seconds apart while unresolved.
+void gamestate_tick(void);
+
+// Keeps the player's stamina topped up (infinite sprint) while `player` is live.
+void gamestate_keep_stamina(unsigned long long player);
+void gamestate_keep_speed(float speed);
+
+// Logs the player's object graph with class names (memory reads only).
+void gamestate_dump_player(void);
