@@ -8,6 +8,8 @@
 
 #include <fcntl.h>
 #include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
 
@@ -50,8 +52,33 @@ void *swap_method_pointer(void *klass, const char *name, void *detour,
     return swap_method_pointer_argc(klass, name, 0, detour, original_out);
 }
 
+static void dump_requested_fields(void) {
+    static int done = 0;
+    if (done) {
+        return;
+    }
+    done = 1;
+    const char *value = getenv("PHASMO_VK_DUMP_FIELDS");
+    if (value == NULL || value[0] == 0) {
+        return;
+    }
+    char buffer[512];
+    snprintf(buffer, sizeof(buffer), "%s", value);
+    char *save = NULL;
+    for (char *name = strtok_r(buffer, ",", &save); name != NULL;
+         name = strtok_r(NULL, ",", &save)) {
+        while (*name == ' ' || *name == '\t') {
+            ++name;
+        }
+        if (*name != 0) {
+            bridge_dump_fields(name);
+        }
+    }
+}
+
 static void run_jobs(void) {
     crash_set_phase("job-run");
+    dump_requested_fields();
     if (g_job_players) {
         g_job_players = 0;
         crash_set_phase("job-player-bones");

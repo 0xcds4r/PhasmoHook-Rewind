@@ -56,6 +56,13 @@ typedef struct {
     void *class_get_method_from_name;
     void *runtime_invoke;
     void *class_get_type;
+    void *class_get_fields;
+    void *class_get_field_from_name;
+    void *class_get_parent;
+    void *field_get_name;
+    void *field_get_offset;
+    void *field_get_flags;
+    void *class_get_name;
 } Exports;
 
 typedef struct {
@@ -97,6 +104,15 @@ extern int g_resolved;
 
 void *method_info(void *klass, const char *name, int argc);
 void *method_pointer(void *klass, const char *name, int argc);
+
+// Runtime reflection over the il2cpp metadata. All three must run on the game
+// thread (the Update hook job queue), like the method lookups. Field names come
+// from the game's metadata: in 0.20.0.0 many of them are obfuscated, so the
+// friendly names in src/game/types are an offset-keyed mapping, not the runtime
+// strings.
+void bridge_dump_fields(const char *class_name);
+int bridge_field_offset(const char *class_name, const char *field_name, size_t *offset);
+int bridge_field_name(const char *class_name, size_t offset, char *out, size_t capacity);
 void read_il2cpp_string(uint64_t string, char *out, size_t size);
 int resolve_il2cpp(void);
 int class_name_contains(uint64_t object, const char *needle);

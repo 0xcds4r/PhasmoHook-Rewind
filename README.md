@@ -707,6 +707,7 @@ and includes a narrow header.
 | `PHASMO_RT` | unset | `1` moves the presenting thread to `SCHED_FIFO` (opt-in) |
 | `PHASMO_NOTICE_TEST` | unset | spams a fake `HUNT STARTED` every second for UI testing |
 | `PHASMO_VK_ESP_TEST` | unset | draws a synthetic stick figure through the real skeleton renderer (halo + core), for checking the glow without a contract |
+| `PHASMO_VK_DUMP_FIELDS` | unset | comma-separated class names; logs their runtime field names and offsets once, on the game thread (`GhostAI,LevelRoom,Player`) |
 | `PHA_LOG_PATH` | `/tmp/PhasmoHook-vk.log` | alternative log path |
 | `XDG_CONFIG_HOME` | `~/.config` | settings location |
 | `PHASMO_PROTON` | auto | Proton binary for `run.sh` |
@@ -807,6 +808,38 @@ permanently (until restart) if the extent exceeds the canvas.
 2. read and validate it in `src/game/state.c`, add the field to `GameState`;
 3. publish it from `state_thread.c`;
 4. add it to the bridge only if the renderer needs it.
+
+### Looking up a field at runtime
+
+The bridge exposes the il2cpp metadata reflection API on the game thread:
+
+```c
+size_t offset;
+if (bridge_field_offset("GhostAI", "defaultSpeed", &offset)) {
+    // offset == 0xc8 in the build this layer targets
+}
+
+char name[64];
+if (bridge_field_name("GhostAI", 0xc8, name, sizeof(name))) {
+    // name == the runtime metadata name, not necessarily the friendly SDK name
+}
+
+bridge_dump_fields("GhostAI");  // one class: offsets + names to the log
+```
+
+The same dump is available without code changes:
+
+```bash
+PHASMO_VK_DUMP_FIELDS=GhostAI,LevelRoom,Player ./run.sh --log
+```
+
+It runs once from `LocalPCPlayer.Update`, so no presenter-thread il2cpp calls.
+
+**Caveat for 0.20.0.0:** the game's runtime metadata names are obfuscated for
+many fields. `bridge_field_name` returns exactly what the game stores (for
+example `ഩധവഩഝഝരഹവ`), while the friendly names in `src/game/types` are an
+offset-keyed mapping from an older, non-obfuscated dump. Use the offsets as the
+stable key; treat the runtime strings as debug output, not as SDK identifiers.
 
 ### House rules
 

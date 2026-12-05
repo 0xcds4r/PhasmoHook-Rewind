@@ -13,6 +13,7 @@
 #include <fcntl.h>
 #include <pthread.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <string.h>
 
 Exports g_exports;
@@ -44,6 +45,181 @@ void *method_pointer(void *klass, const char *name, int argc) {
     return (void *)(uintptr_t)pointer;
 }
 
+// --- runtime reflection -----------------------------------------------------
+
+static void *assembly_csharp_image(void) {
+    if (g_exports.domain_assembly_open == NULL || g_exports.assembly_get_image == NULL) {
+        return NULL;
+    }
+    void *assembly = (void *)(uintptr_t)win_call2(
+        g_exports.domain_assembly_open, 0, (uint64_t)(uintptr_t)"Assembly-CSharp.dll");
+    if (assembly == NULL) {
+        return NULL;
+    }
+    return (void *)(uintptr_t)win_call1(g_exports.assembly_get_image,
+                                        (uint64_t)(uintptr_t)assembly);
+}
+
+static void *csharp_class(const char *name) {
+    void *image = assembly_csharp_image();
+    if (image == NULL || name == NULL || g_exports.class_from_name == NULL) {
+        return NULL;
+    }
+    return (void *)(uintptr_t)win_call3(g_exports.class_from_name, (uint64_t)(uintptr_t)image,
+                                        (uint64_t)(uintptr_t)"",
+                                        (uint64_t)(uintptr_t)name);
+}
+
+static const char *field_name_of(void *field) {
+    if (field == NULL || g_exports.field_get_name == NULL) {
+        return NULL;
+    }
+    return (const char *)(uintptr_t)win_call1(g_exports.field_get_name,
+                                              (uint64_t)(uintptr_t)field);
+}
+
+static size_t field_offset_of(void *field) {
+    if (field == NULL || g_exports.field_get_offset == NULL) {
+        return 0;
+    }
+    return (size_t)win_call1(g_exports.field_get_offset, (uint64_t)(uintptr_t)field);
+}
+
+static unsigned field_flags_of(void *field) {
+    if (field == NULL || g_exports.field_get_flags == NULL) {
+        return 0;
+    }
+    return (unsigned)win_call1(g_exports.field_get_flags, (uint64_t)(uintptr_t)field);
+}
+
+static void dump_fields_of(void *klass) {
+    if (klass == NULL || g_exports.class_get_fields == NULL) {
+        return;
+    }
+    void *iter = NULL;
+    int count = 0;
+    for (;;) {
+        void *field = (void *)(uintptr_t)win_call2(g_exports.class_get_fields,
+                                                   (uint64_t)(uintptr_t)klass,
+                                                   (uint64_t)(uintptr_t)&iter);
+        if (field == NULL) {
+            break;
+        }
+        const char *name = field_name_of(field);
+        const size_t offset = field_offset_of(field);
+        const unsigned flags = field_flags_of(field);
+        bridge_log("fields:   +0x%04zx %-40s%s", offset, name != NULL ? name : "?",
+                   (flags & 0x10u) != 0 ? " static" : "");
+        if (++count > 512) {
+            bridge_log("fields:   ... truncated at 512");
+            break;
+        }
+    }
+}
+
+void bridge_dump_fields(const char *class_name) {
+    if (!g_resolved || class_name == NULL || g_exports.class_get_fields == NULL ||
+        g_exports.field_get_name == NULL || g_exports.field_get_offset == NULL) {
+        bridge_log("fields: reflection unavailable (resolved=%d exports=%p/%p/%p)", g_resolved,
+                   g_exports.class_get_fields, g_exports.field_get_name,
+                   g_exports.field_get_offset);
+        return;
+    }
+    void *klass = csharp_class(class_name);
+    if (klass == NULL) {
+        bridge_log("fields: class %s not found", class_name);
+        return;
+    }
+    bridge_log("fields: %s (%p)", class_name, klass);
+    // The derived class first, then the base chain. Offsets are object-relative
+    // in this layout (the base sits at 0), so they line up in the dump.
+    int depth = 0;
+    for (void *current = klass; current != NULL && depth < 8; ++depth) {
+        const char *name = g_exports.class_get_name != NULL
+                               ? (const char *)(uintptr_t)win_call1(
+                                     g_exports.class_get_name, (uint64_t)(uintptr_t)current)
+                               : NULL;
+        bridge_log("fields: class %s (%p)", name != NULL ? name : "?", current);
+        dump_fields_of(current);
+        if (g_exports.class_get_parent == NULL) {
+            break;
+        }
+        current = (void *)(uintptr_t)win_call1(g_exports.class_get_parent,
+                                               (uint64_t)(uintptr_t)current);
+    }
+}
+
+int bridge_field_offset(const char *class_name, const char *field_name, size_t *offset) {
+    if (!g_resolved || class_name == NULL || field_name == NULL || offset == NULL) {
+        return 0;
+    }
+    void *klass = csharp_class(class_name);
+    if (klass == NULL) {
+        return 0;
+    }
+    if (g_exports.class_get_field_from_name != NULL) {
+        void *field = (void *)(uintptr_t)win_call2(
+            g_exports.class_get_field_from_name, (uint64_t)(uintptr_t)klass,
+            (uint64_t)(uintptr_t)field_name);
+        if (field != NULL) {
+            *offset = field_offset_of(field);
+            return 1;
+        }
+        return 0;
+    }
+    if (g_exports.class_get_fields == NULL) {
+        return 0;
+    }
+    void *iter = NULL;
+    for (;;) {
+        void *field = (void *)(uintptr_t)win_call2(g_exports.class_get_fields,
+                                                   (uint64_t)(uintptr_t)klass,
+                                                   (uint64_t)(uintptr_t)&iter);
+        if (field == NULL) {
+            return 0;
+        }
+        const char *name = field_name_of(field);
+        if (name != NULL && strcmp(name, field_name) == 0) {
+            *offset = field_offset_of(field);
+            return 1;
+        }
+    }
+}
+
+int bridge_field_name(const char *class_name, size_t offset, char *out, size_t capacity) {
+    if (!g_resolved || class_name == NULL || out == NULL || capacity < 2 ||
+        g_exports.class_get_fields == NULL) {
+        return 0;
+    }
+    void *klass = csharp_class(class_name);
+    if (klass == NULL) {
+        return 0;
+    }
+    int depth = 0;
+    for (void *current = klass; current != NULL && depth < 8; ++depth) {
+        void *iter = NULL;
+        for (;;) {
+            void *field = (void *)(uintptr_t)win_call2(g_exports.class_get_fields,
+                                                       (uint64_t)(uintptr_t)current,
+                                                       (uint64_t)(uintptr_t)&iter);
+            if (field == NULL) {
+                break;
+            }
+            if (field_offset_of(field) == offset) {
+                const char *name = field_name_of(field);
+                snprintf(out, capacity, "%s", name != NULL ? name : "?");
+                return 1;
+            }
+        }
+        if (g_exports.class_get_parent == NULL) {
+            break;
+        }
+        current = (void *)(uintptr_t)win_call1(g_exports.class_get_parent,
+                                               (uint64_t)(uintptr_t)current);
+    }
+    return 0;
+}
+
 static int resolve_il2cpp_locked(void) {
     crash_set_phase("resolve");
     g_mem = open("/proc/self/mem", O_RDONLY);
@@ -66,6 +242,29 @@ static int resolve_il2cpp_locked(void) {
         (void *)(g_module + export_rva("il2cpp_class_get_method_from_name"));
     g_exports.runtime_invoke = (void *)(g_module + export_rva("il2cpp_runtime_invoke"));
     g_exports.class_get_type = (void *)(g_module + export_rva("il2cpp_class_get_type"));
+    // Reflection is optional: the layer still works when a build strips it.
+    uint32_t rva = 0;
+    if ((rva = export_rva("il2cpp_class_get_fields")) != 0) {
+        g_exports.class_get_fields = (void *)(g_module + rva);
+    }
+    if ((rva = export_rva("il2cpp_class_get_field_from_name")) != 0) {
+        g_exports.class_get_field_from_name = (void *)(g_module + rva);
+    }
+    if ((rva = export_rva("il2cpp_class_get_parent")) != 0) {
+        g_exports.class_get_parent = (void *)(g_module + rva);
+    }
+    if ((rva = export_rva("il2cpp_field_get_name")) != 0) {
+        g_exports.field_get_name = (void *)(g_module + rva);
+    }
+    if ((rva = export_rva("il2cpp_field_get_offset")) != 0) {
+        g_exports.field_get_offset = (void *)(g_module + rva);
+    }
+    if ((rva = export_rva("il2cpp_field_get_flags")) != 0) {
+        g_exports.field_get_flags = (void *)(g_module + rva);
+    }
+    if ((rva = export_rva("il2cpp_class_get_name")) != 0) {
+        g_exports.class_get_name = (void *)(g_module + rva);
+    }
 
     if (g_exports.domain_get == NULL || g_exports.thread_attach == NULL ||
         g_exports.domain_assembly_open == NULL || g_exports.assembly_get_image == NULL ||
