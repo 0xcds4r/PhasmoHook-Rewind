@@ -1,0 +1,19 @@
+name: build
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Vulkan headers
+        run: sudo apt-get update && sudo apt-get install -y libvulkan-dev
+      - name: Build layer
+        run: make -j"$(nproc)"
+      - name: Check layer entry points
+        run: |
+          nm -D build/libphasmovk_overlay.so | grep phasmo_GetInstanceProcAddr
+          nm -D build/libphasmovk_overlay.so | grep vkNegotiateLoaderLayerInterfaceVersion
