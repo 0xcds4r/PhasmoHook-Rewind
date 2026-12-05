@@ -29,6 +29,16 @@ void overlay_update(uint32_t screen_width, uint32_t screen_height) {
     if (!started) {
         return;
     }
+    // Debug: synthesise a stick figure so the bone renderer (halo + core) can be
+    // checked without waiting for a contract. Same draw path as real bones.
+    static int test_mode = -1;
+    if (test_mode < 0) {
+        test_mode = getenv("PHASMO_VK_ESP_TEST") != NULL ? 1 : 0;
+    }
+    if (test_mode) {
+        skeleton_debug_stick_figure();
+        return;
+    }
     pthread_mutex_lock(&g_hud_mutex);
     const unsigned long long ghost = g_bridge_ghost;
     const unsigned long long target = g_bridge_target;

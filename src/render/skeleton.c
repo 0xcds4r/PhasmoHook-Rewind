@@ -159,3 +159,25 @@ int prepare_skeleton_points(int *xs, int *ys, int *sizes, int max_points,
 }
 
 int skeleton_segment_count(void) { return g_segment_count; }
+
+void skeleton_debug_stick_figure(void) {
+    static const int pairs[][4] = {
+        {960, 300, 960, 380}, {960, 380, 960, 460}, {960, 460, 960, 520},
+        {900, 380, 860, 440}, {860, 440, 840, 500},
+        {1020, 380, 1060, 440}, {1060, 440, 1080, 500},
+        {930, 520, 910, 620}, {910, 620, 900, 700},
+        {990, 520, 1010, 620}, {1010, 620, 1020, 700},
+        {930, 300, 960, 300}, {990, 300, 960, 300},
+    };
+    const int count = (int)(sizeof(pairs) / sizeof(pairs[0]));
+    pthread_mutex_lock(&g_hud_mutex);
+    for (int i = 0; i < count && i < 21; ++i) {
+        g_segments[i][0] = (float)pairs[i][0];
+        g_segments[i][1] = (float)pairs[i][1];
+        g_segments[i][2] = (float)pairs[i][2];
+        g_segments[i][3] = (float)pairs[i][3];
+    }
+    g_segment_count = count;
+    g_bone_count = count;
+    pthread_mutex_unlock(&g_hud_mutex);
+}

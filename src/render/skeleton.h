@@ -29,3 +29,8 @@ int prepare_skeleton_points(int *xs, int *ys, int *sizes, int max_points,
                             uint32_t swapchain_width, uint32_t swapchain_height);
 
 int skeleton_segment_count(void);
+
+// Debug aid: replaces the cached segments with a synthetic stick figure so the
+// glow/halo renderer can be checked without waiting for a contract. Enabled by
+// PHASMO_VK_ESP_TEST; the regular contract-phase guards still apply.
+void skeleton_debug_stick_figure(void);

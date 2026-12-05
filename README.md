@@ -1,6 +1,14 @@
-# PhasmoHook-Rewind
+<p align="center">
+  <img src="assets/logo.png" alt="PhasmoHook logo" width="280">
+</p>
 
-[![build](https://github.com/0xcds4r/PhasmoHook-Rewind/actions/workflows/build.yml/badge.svg)](https://github.com/0xcds4r/PhasmoHook-Rewind/actions/workflows/build.yml)
+<h1 align="center">PhasmoHook-Rewind</h1>
+
+<p align="center">
+  <a href="https://github.com/0xcds4r/PhasmoHook-Rewind/actions/workflows/build.yml">
+    <img src="https://github.com/0xcds4r/PhasmoHook-Rewind/actions/workflows/build.yml/badge.svg" alt="build">
+  </a>
+</p>
 
 A Linux **Vulkan layer** that draws a live game-state overlay into
 **Phasmophobia** running under Proton/Wine.
@@ -634,6 +642,7 @@ header.
 | `PHASMO_PERF` | `1` | `0` disables affinity/nice tuning |
 | `PHASMO_RT` | unset | `1` moves the presenting thread to `SCHED_FIFO` (opt-in) |
 | `PHASMO_NOTICE_TEST` | unset | spams a fake `HUNT STARTED` every second for UI testing |
+| `PHASMO_VK_ESP_TEST` | unset | draws a synthetic stick figure through the real skeleton renderer (halo + core), for checking the glow without a contract |
 | `PHA_LOG_PATH` | `/tmp/PhasmoHook-vk.log` | alternative log path |
 | `XDG_CONFIG_HOME` | `~/.config` | settings location |
 | `PHASMO_PROTON` | auto | Proton binary for `run.sh` |
