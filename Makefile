@@ -14,7 +14,7 @@ LDLIBS  += -ldl -lpthread -lm
 BUILD   := build
 SRC_C   := $(wildcard src/*.c src/*/*.c)
 OBJ     := $(patsubst src/%.c,$(BUILD)/%.o,$(SRC_C))
-OBJ     += $(BUILD)/winabi.o $(BUILD)/camera_hook.o
+OBJ     += $(BUILD)/winabi.o
 
 TARGET  := $(BUILD)/libphasmovk_overlay.so
 
@@ -28,10 +28,6 @@ $(BUILD)/%.o: src/%.c
 	$(CC) $(CFLAGS) $(CPPFLAGS) -c $< -o $@
 
 $(BUILD)/winabi.o: arch/winabi.S
-	@mkdir -p $(BUILD)
-	$(CC) -fPIC -c $< -o $@
-
-$(BUILD)/camera_hook.o: arch/camera_hook.S
 	@mkdir -p $(BUILD)
 	$(CC) -fPIC -c $< -o $@
 
