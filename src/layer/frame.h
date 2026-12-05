@@ -27,6 +27,10 @@ typedef struct {
     int have_sanity;
     float stamina;
     int have_stamina;
+    float temperature;
+    int have_temperature;
+    float hunt_eta;   // seconds until a hunt can start; -1 while hunting
+    int hunt_eta_known;
     float ghost_speed;
     int have_speed;
     int panel_visible;

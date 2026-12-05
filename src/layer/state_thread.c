@@ -16,6 +16,10 @@
 
 // --- background state reader ------------------------------------------------
 
+// Standard cooldown after a hunt ends; the game rolls the next hunt by sanity
+// chance once this has elapsed.
+#define HUNT_COOLDOWN_SECONDS 25.0
+
 static void *state_thread(void *argument) {
     (void)argument;
     gamestate_init();
@@ -70,8 +74,20 @@ static void *state_thread(void *argument) {
         g_state_ghost_speed = state.ghost_speed;
         g_state_have_speed = state.have_ghost_speed;
         static int previous_hunting = 0;
+        static int previous_phase = -1;
+        static double last_hunt_end = 0.0;
+        if (state.phase != previous_phase) {
+            previous_phase = state.phase;
+            if (state.phase != PHASE_CONTRACT && state.phase != PHASE_DEAD) {
+                previous_hunting = 0;
+                last_hunt_end = 0.0;
+            }
+        }
         if (state.hunting != previous_hunting) {
             previous_hunting = state.hunting;
+            if (!state.hunting) {
+                last_hunt_end = now_seconds();
+            }
             snprintf(g_notice_text, sizeof(g_notice_text), "%s",
                      state.hunting ? "HUNT STARTED" : "HUNT ENDED");
             g_notice_r = state.hunting ? 255 : 127;
@@ -80,6 +96,33 @@ static void *state_thread(void *argument) {
             g_notice_until = now_seconds() + 2.5;
             log_line("notice: %s", state.hunting ? "HUNT STARTED" : "HUNT ENDED");
         }
+        // Countdown to when a hunt can start again: the setup clock while the
+        // level is still warming up, then the standard 25 s post-hunt cooldown.
+        float hunt_eta = 0.0f;
+        int hunt_eta_known = 0;
+        if (state.phase == PHASE_CONTRACT || state.phase == PHASE_DEAD) {
+            hunt_eta_known = 1;
+            if (state.hunting) {
+                hunt_eta = -1.0f;  // a hunt is running
+            } else if (state.in_setup && state.setup_remaining > 0.0f) {
+                hunt_eta = state.setup_remaining;
+            } else if (last_hunt_end > 0.0) {
+                const double remaining =
+                    HUNT_COOLDOWN_SECONDS - (now_seconds() - last_hunt_end);
+                hunt_eta = remaining > 0.0 ? (float)remaining : 0.0f;
+            }
+        }
+        static int setup_logged = 0;
+        if (state.in_setup && !setup_logged) {
+            setup_logged = 1;
+            log_line("setup: %.0f s remaining", (double)state.setup_remaining);
+        } else if (!state.in_setup) {
+            setup_logged = 0;
+        }
+        g_state_temperature = state.temperature;
+        g_state_have_temperature = state.have_temperature;
+        g_state_hunt_eta = hunt_eta;
+        g_state_hunt_eta_known = hunt_eta_known;
         g_state_hunting = state.hunting;
         g_state_phase = state.phase;
         if (state.have_interaction) {

@@ -149,9 +149,19 @@ static void panel_hunt_tag(PanelCursor *cursor, const uint8_t red[3]) {
     cursor->x += width;
 }
 
+static void panel_countdown(char *out, size_t size, float seconds) {
+    int total = (int)(seconds + 0.5f);
+    if (total < 0) {
+        total = 0;
+    }
+    snprintf(out, size, "%d:%02d", total / 60, total % 60);
+}
+
 static void panel_row_state(PanelCursor *cursor, int fps, int phase, const char *room,
                             float sanity, int have_sanity, float stamina, int have_stamina,
-                            int show_room, const uint8_t theme[3]) {
+                            float temperature, int have_temperature, float hunt_eta,
+                            int hunt_eta_known, int hunting, int show_room,
+                            const uint8_t theme[3]) {
     char buffer[64];
     panel_text(cursor, "FPS", PANEL_DIM);
     cursor->x += 4;
@@ -187,6 +197,28 @@ static void panel_row_state(PanelCursor *cursor, int fps, int phase, const char 
         cursor->x += 4;
         snprintf(buffer, sizeof(buffer), "%.1f", (double)stamina);
         panel_text(cursor, buffer, PANEL_INK);
+    }
+    if (have_temperature) {
+        panel_divider(cursor, 8, 0);
+        panel_text(cursor, "T", PANEL_DIM);
+        cursor->x += 4;
+        snprintf(buffer, sizeof(buffer), "%.1fC", (double)temperature);
+        panel_text(cursor, buffer, temperature <= 0.0f ? PANEL_AMBER : PANEL_INK);
+    }
+    if (phase == 4 || phase == 5) {
+        panel_divider(cursor, 8, 0);
+        panel_text(cursor, "Hunt", PANEL_DIM);
+        cursor->x += 4;
+        if (hunting) {
+            panel_text(cursor, "ACTIVE", theme);
+        } else if (hunt_eta_known && hunt_eta > 0.5f) {
+            panel_countdown(buffer, sizeof(buffer), hunt_eta);
+            panel_text(cursor, buffer, hunt_eta <= 5.0f ? PANEL_AMBER : PANEL_INK);
+        } else if (hunt_eta_known) {
+            panel_text(cursor, "READY", PANEL_INK);
+        } else {
+            panel_text(cursor, "--", PANEL_DIM);
+        }
     }
 }
 
@@ -247,8 +279,9 @@ static int panel_inside(int width, int height, int x, int y) {
 void rasterize_panel(int *width, int *height, int fps, int phase, const char *room,
                      const char *ghost, float distance, const char *favourite, int hunting,
                      const char *ghost_room, float sanity, int have_sanity,
-                     float stamina, int have_stamina, float ghost_speed,
-                     int have_speed) {
+                     float stamina, int have_stamina, float temperature,
+                     int have_temperature, float hunt_eta, int hunt_eta_known,
+                     float ghost_speed, int have_speed) {
     uint8_t theme[3];
     panel_theme(phase, hunting, theme);
     const int show_room = phase == 4 || phase == 5;
@@ -256,7 +289,8 @@ void rasterize_panel(int *width, int *height, int fps, int phase, const char *ro
 
     PanelCursor measure = {0, 0, 0};
     panel_row_state(&measure, fps, phase, room, sanity, have_sanity, stamina, have_stamina,
-                    show_room, theme);
+                    temperature, have_temperature, hunt_eta, hunt_eta_known, hunting, show_room,
+                    theme);
     const int state_width = measure.x;
     PanelCursor measure_keys = {0, 0, 0};
     panel_row_info(&measure_keys, ghost, distance, favourite, ghost_room, ghost_speed, have_speed,
@@ -313,7 +347,8 @@ void rasterize_panel(int *width, int *height, int fps, int phase, const char *ro
 
     PanelCursor state = {6, 6, 1};
     panel_row_state(&state, fps, phase, room, sanity, have_sanity, stamina, have_stamina,
-                    show_room, theme);
+                    temperature, have_temperature, hunt_eta, hunt_eta_known, hunting, show_room,
+                    theme);
     PanelCursor keys = {6, 18, 1};
     panel_row_info(&keys, ghost, distance, favourite, ghost_room, ghost_speed, have_speed, hunting,
                    show_ghost, theme);

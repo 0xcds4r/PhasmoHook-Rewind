@@ -34,7 +34,9 @@ void frame_render_panel(FrameContext *ctx, int *out_width, int *out_height) {
                         ctx->phase == 4 ? bridge_ghost_distance() : -1.0f, ctx->ghost_room,
                         ctx->hunting, ctx->ghost_current, ctx->sanity,
                         in_contract ? ctx->have_sanity : 0, ctx->stamina,
-                        in_contract ? ctx->have_stamina : 0, ghost_speed,
+                        in_contract ? ctx->have_stamina : 0, ctx->temperature,
+                        in_contract ? ctx->have_temperature : 0, ctx->hunt_eta,
+                        in_contract ? ctx->hunt_eta_known : 0, ghost_speed,
                         in_contract ? have_speed : 0);
     }
     *out_width = panel_width;

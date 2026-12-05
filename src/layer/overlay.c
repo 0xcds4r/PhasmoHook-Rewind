@@ -41,6 +41,10 @@ float g_state_sanity = 0.0f;
 int g_state_have_sanity = 0;
 float g_state_stamina = 0.0f;
 int g_state_have_stamina = 0;
+float g_state_temperature = 0.0f;
+int g_state_have_temperature = 0;
+float g_state_hunt_eta = 0.0f;
+int g_state_hunt_eta_known = 0;
 float g_state_ghost_speed = 0.0f;
 char g_player_names[4][64];
 int g_state_have_speed = 0;
@@ -165,6 +169,10 @@ void draw_overlay(VkQueue queue, struct Chain *chain, uint32_t image_index, int 
         .have_sanity = g_state_have_sanity,
         .stamina = g_state_stamina,
         .have_stamina = g_state_have_stamina,
+        .temperature = g_state_temperature,
+        .have_temperature = g_state_have_temperature,
+        .hunt_eta = g_state_hunt_eta,
+        .hunt_eta_known = g_state_hunt_eta_known,
         .ghost_speed = g_state_ghost_speed,
         .have_speed = g_state_have_speed,
         .panel_visible = g_panel_visible,

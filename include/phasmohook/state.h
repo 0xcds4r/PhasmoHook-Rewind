@@ -40,6 +40,10 @@ typedef struct {
     int have_sanity;
     float stamina;                  // 0..3
     int have_stamina;
+    float temperature;              // current room, Celsius
+    int have_temperature;
+    int in_setup;                   // SetupPhaseController.isSetupPhase
+    float setup_remaining;          // seconds left in the setup phase
     float ghost_speed;
     int have_ghost_speed;
     unsigned long long player_object;

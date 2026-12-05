@@ -159,9 +159,34 @@ void gamestate_poll(GameState *state) {
     }
 
     if (player != 0) {
-        room_name(gm_read_u64(player + PLAYER_CURRENT_ROOM), state->player_room,
-                  sizeof(state->player_room));
+        const uintptr_t player_room = gm_read_u64(player + PLAYER_CURRENT_ROOM);
+        room_name(player_room, state->player_room, sizeof(state->player_room));
         state->have_player = 1;
+        // LevelRoom.temperature is Celsius; the thermometer smooths the same
+        // field before drawing it.
+        if (player_room != 0) {
+            float temperature = 0.0f;
+            if (gm_read_mem(player_room + ROOM_TEMPERATURE, &temperature, sizeof(temperature)) &&
+                temperature > -100.0f && temperature < 200.0f) {
+                state->temperature = temperature;
+                state->have_temperature = 1;
+            }
+        }
+        // Player -> PlayerStats -> SetupPhaseController: exact memory path, no
+        // managed call. The setup timer is the countdown to the first possible
+        // hunt (and the truck clock).
+        const uintptr_t stats = gm_read_u64(player + PLAYER_STATS);
+        if (stats != 0 && gm_read_u64(stats) != 0 && gm_read_u64(stats + 0x10) != 0) {
+            const uintptr_t setup = gm_read_u64(stats + PLAYER_STATS_SETUP_PHASE);
+            if (setup != 0 && gm_read_u64(setup) != 0 && gm_read_u64(setup + 0x10) != 0) {
+                state->in_setup = gm_read_u8(setup + SETUP_PHASE_ACTIVE) != 0;
+                float remaining = 0.0f;
+                if (gm_read_mem(setup + SETUP_PHASE_TIMER, &remaining, sizeof(remaining)) &&
+                    remaining > -1.0f && remaining < 86400.0f) {
+                    state->setup_remaining = remaining > 0.0f ? remaining : 0.0f;
+                }
+            }
+        }
         // PlayerSanity.insanity at +0x30: 0 is sane, 100 is insane.
         const uintptr_t sanity = gm_read_u64(player + 0x88);
         if (sanity != 0 && gm_read_u64(sanity) != 0 && gm_read_u64(sanity + 0x10) != 0) {

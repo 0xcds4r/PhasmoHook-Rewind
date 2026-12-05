@@ -69,7 +69,7 @@ and windowed modes, and it survives Alt-Tab (no separate transparent window).
 
 | Feature | Hotkey | What it does |
 |---|---|---|
-| **Status panel** | `F6` | FPS counter with a 24-sample sparkline, phase name, current room, sanity, sprint stamina, ghost type, distance to the ghost, favourite room, current ghost room, measured ghost speed. The accent colour follows the phase and turns red during a hunt. |
+| **Status panel** | `F6` | FPS counter with a 24-sample sparkline, phase name, current room, sanity, sprint stamina, room temperature, a hunt countdown, ghost type, distance to the ghost, favourite room, current ghost room, measured ghost speed. The accent colour follows the phase and turns red during a hunt. |
 | **Ghost skeleton** | `F7` | Collects the ghost's bone transforms and draws a tapered, side-tinted skeleton: a dark halo, bright outline, filled body and a one-pixel core, with a pulse that travels outward from the hips. Spine/head are white-cyan, the left side teal and the right side blue; during a hunt they turn white/red/orange. Rebuilt at 25 Hz normally and 12.5 Hz during a hunt. |
 | **EMF markers** | `F8` | A badge over every active ghost interaction, projected with the game camera. Shows the EMF level and the remaining 5-second photo window. Hidden while the ghost is off-screen. |
 | **Infinite sprint** | `F9` | Keeps the local player's sprint stamina at its maximum. |
@@ -86,21 +86,18 @@ and windowed modes, and it survives Alt-Tab (no separate transparent window).
 | **Hotkey HUD** | automatic | Bottom-right `[F6] Info: ON` style indicators with LEDs, built with the system font. |
 | **Persistent settings** | automatic | Every toggle is written to `~/.config/PhasmoHook/overlay.conf` (debounced by 0.5 s). |
 
-The panel roughly looks like this:
+The panel roughly looks like this (two lines, growing to fit the content):
 
 ```
-┌───────────────────────────────╮
-│ PHASMOHOOK            ▁▂▃▅▂▇  │  FPS 144
-│ contract                      │
-│ Room:  Kitchen                │
-│ Sanity  87%   Stam 3.00       │
-│ Ghost: Mare                   │
-│   12.4 m                      │
-│ Fav room:  Basement           │
-│ Room:      Hallway            │
-│ Spd 1.62 m/s                  │
-╰───────────────────────────────╯
+┌──────────────────────────────────────────────────────────────────────╮
+│ FPS 144 ▁▂▃▅▂▇ contract  Room: Kitchen  Sanity 87%  Stam 3.0  T 12.4C  Hunt 0:18 │
+│ Ghost: Mare (12 m)  Fav room: Basement  Room: Hallway  Spd 1.6         │
+╰──────────────────────────────────────────────────────────────────────╯
 ```
+
+`T` is the current room temperature in Celsius (amber at or below 0 °C).
+`Hunt` is `ACTIVE` during a hunt, a `M:SS` countdown while the setup phase is
+running or the post-hunt cooldown is ticking, and `READY` once a hunt can start.
 
 ---
 
@@ -521,6 +518,10 @@ typedef struct {
     unsigned long long cursed[7];
     unsigned char cursed_flags[7];   // bit0 in use, bit1 broken
     float sanity, stamina, ghost_speed;
+    float temperature;              // current room, Celsius
+    int have_temperature;
+    int in_setup;                   // SetupPhaseController.isSetupPhase
+    float setup_remaining;          // seconds left in the setup phase
     unsigned long long player_object, camera;
 } GameState;
 ```
@@ -535,6 +536,16 @@ Phases:
 | 3 | loading | level exists, ghost not spawned |
 | 4 | contract | level + ghost present |
 | 5 | dead | `player.isDead` inside a contract |
+
+The room temperature comes straight from `LevelRoom.temperature` (0x88) of the
+player's current room; it is the same value the thermometer smooths. The setup
+clock is read through `Player.playerStats` (0x90) → `PlayerStats.setupPhaseController`
+(0x30) → `setupPhaseTimer` (0x40), so no managed call is needed for either.
+
+The post-hunt countdown is an estimate. `Hunt` shows the setup clock while the
+level is warming up, then a 25-second cooldown measured from the last hunt end.
+Phasmophobia rolls hunts by sanity chance once that cooldown is over, so `READY`
+means "a hunt can start", not "a hunt is guaranteed right now".
 
 The reader also knows all ghost names, including the newer ones:
 
@@ -553,6 +564,11 @@ NETWORK_LOCAL_PLAYER             0x28
 NETWORK_LOCAL_PLAYER_CONTROLLER  0x30
 LOCAL_PLAYER_CAMERA              0x30
 PLAYER_CURRENT_ROOM              0x48
+PLAYER_STATS                     0x90
+PLAYER_STATS_SETUP_PHASE         0x30
+SETUP_PHASE_ACTIVE               0x28
+SETUP_PHASE_TIMER                0x40
+ROOM_TEMPERATURE                 0x88
 LEVEL_CURRENT_GHOST              0x40
 LEVEL_CURRENT_GHOST_ROOM         0x38
 GHOST_AI_INFO                    0x38

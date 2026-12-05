@@ -17,8 +17,9 @@ void panel_rect(int x, int y, int w, int h, const uint8_t color[3]);
 void rasterize_panel(int *width, int *height, int fps, int phase, const char *room,
                      const char *ghost, float distance, const char *favourite, int hunting,
                      const char *ghost_room, float sanity, int have_sanity,
-                     float stamina, int have_stamina, float ghost_speed,
-                     int have_speed);
+                     float stamina, int have_stamina, float temperature,
+                     int have_temperature, float hunt_eta, int hunt_eta_known,
+                     float ghost_speed, int have_speed);
 
 // Rolls the FPS sparkline; call once per presented frame.
 void panel_fps_sample(int fps);
