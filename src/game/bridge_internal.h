@@ -113,6 +113,9 @@ void *method_pointer(void *klass, const char *name, int argc);
 void bridge_dump_fields(const char *class_name);
 int bridge_field_offset(const char *class_name, const char *field_name, size_t *offset);
 int bridge_field_name(const char *class_name, size_t offset, char *out, size_t capacity);
+// Looks a field up by its recovered original name instead of the runtime one.
+int bridge_field_offset_original(const char *class_name, const char *original_name,
+                                 size_t *offset);
 void read_il2cpp_string(uint64_t string, char *out, size_t size);
 int resolve_il2cpp(void);
 int class_name_contains(uint64_t object, const char *needle);

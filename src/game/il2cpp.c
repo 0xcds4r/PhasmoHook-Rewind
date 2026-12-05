@@ -10,6 +10,8 @@
 
 #include "phasmohook/crash.h"
 
+#include "field_names.h"
+
 #include <fcntl.h>
 #include <pthread.h>
 #include <stdint.h>
@@ -92,10 +94,19 @@ static unsigned field_flags_of(void *field) {
     return (unsigned)win_call1(g_exports.field_get_flags, (uint64_t)(uintptr_t)field);
 }
 
+static const char *class_name_of_ptr(void *klass) {
+    if (klass == NULL || g_exports.class_get_name == NULL) {
+        return NULL;
+    }
+    return (const char *)(uintptr_t)win_call1(g_exports.class_get_name,
+                                              (uint64_t)(uintptr_t)klass);
+}
+
 static void dump_fields_of(void *klass) {
     if (klass == NULL || g_exports.class_get_fields == NULL) {
         return;
     }
+    const char *runtime_type = class_name_of_ptr(klass);
     void *iter = NULL;
     int count = 0;
     for (;;) {
@@ -105,10 +116,14 @@ static void dump_fields_of(void *klass) {
         if (field == NULL) {
             break;
         }
-        const char *name = field_name_of(field);
+        const char *raw = field_name_of(field);
         const size_t offset = field_offset_of(field);
         const unsigned flags = field_flags_of(field);
-        bridge_log("fields:   +0x%04zx %-40s%s", offset, name != NULL ? name : "?",
+        const char *original = field_name_lookup(runtime_type, offset);
+        const char *display = original != NULL ? original : (raw != NULL ? raw : "?");
+        const int obfuscated = original != NULL && raw != NULL && strcmp(original, raw) != 0;
+        bridge_log("fields:   +0x%04zx %-36s%s%s%s", offset, display,
+                   obfuscated ? " raw=" : "", obfuscated ? raw : "",
                    (flags & 0x10u) != 0 ? " static" : "");
         if (++count > 512) {
             bridge_log("fields:   ... truncated at 512");
@@ -197,6 +212,7 @@ int bridge_field_name(const char *class_name, size_t offset, char *out, size_t c
     }
     int depth = 0;
     for (void *current = klass; current != NULL && depth < 8; ++depth) {
+        const char *runtime_type = class_name_of_ptr(current);
         void *iter = NULL;
         for (;;) {
             void *field = (void *)(uintptr_t)win_call2(g_exports.class_get_fields,
@@ -206,8 +222,10 @@ int bridge_field_name(const char *class_name, size_t offset, char *out, size_t c
                 break;
             }
             if (field_offset_of(field) == offset) {
-                const char *name = field_name_of(field);
-                snprintf(out, capacity, "%s", name != NULL ? name : "?");
+                const char *original = field_name_lookup(runtime_type, offset);
+                const char *raw = field_name_of(field);
+                snprintf(out, capacity, "%s",
+                         original != NULL ? original : (raw != NULL ? raw : "?"));
                 return 1;
             }
         }
@@ -216,6 +234,17 @@ int bridge_field_name(const char *class_name, size_t offset, char *out, size_t c
         }
         current = (void *)(uintptr_t)win_call1(g_exports.class_get_parent,
                                                (uint64_t)(uintptr_t)current);
+    }
+    return 0;
+}
+
+int bridge_field_offset_original(const char *class_name, const char *original_name,
+                                 size_t *offset) {
+    if (class_name == NULL || original_name == NULL || offset == NULL) {
+        return 0;
+    }
+    if (field_offset_lookup(class_name, original_name, offset)) {
+        return 1;
     }
     return 0;
 }
