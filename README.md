@@ -37,6 +37,7 @@ presented.
 ## Table of contents
 
 - [Features](#features)
+- [Screenshots](#screenshots)
 - [Requirements](#requirements)
 - [Quick start](#quick-start)
 - [Building](#building)
@@ -98,6 +99,18 @@ The panel roughly looks like this (two lines, growing to fit the content):
 `T` is the current room temperature in Celsius (amber at or below 0 °C).
 `Hunt` is `ACTIVE` during a hunt, a `M:SS` countdown while the setup phase is
 running or the post-hunt cooldown is ticking, and `READY` once a hunt can start.
+
+---
+
+## Screenshots
+
+Status panel, ghost skeleton and the off-screen distance chip, in-game:
+
+![Status panel and ghost skeleton](assets/screenshot-overlay.png)
+
+The F11 control panel over the same scene:
+
+![F11 control panel](assets/screenshot-menu.png)
 
 ---
 
