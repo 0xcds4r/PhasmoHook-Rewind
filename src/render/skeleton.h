@@ -1,8 +1,10 @@
 // Ghost skeleton cache and tiling.
 //
 // Bones arrive from the bridge as world-space pairs; the draw path reprojects
-// them with the current camera and stores the screen segments here. Markers that
-// read the cache go through the locked accessors below.
+// them with the current camera and stores the screen segments here. The draw
+// path then paints the tapered "Wraith" style: halo, outline, fill and core,
+// tinted by side, with a pulse running outward from the hips. Markers that read
+// the cache go through the locked accessors below.
 #pragma once
 
 #include <stdint.h>
@@ -29,6 +31,9 @@ int prepare_skeleton_points(int *xs, int *ys, int *sizes, int max_points,
                             uint32_t swapchain_width, uint32_t swapchain_height);
 
 int skeleton_segment_count(void);
+
+// Copies the cached screen segments (21 pairs of x0,y0,x1,y1). Returns the count.
+int skeleton_copy_segments(float out[21][4]);
 
 // Debug aid: replaces the cached segments with a synthetic stick figure so the
 // glow/halo renderer can be checked without waiting for a contract. Enabled by

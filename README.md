@@ -70,7 +70,7 @@ and windowed modes, and it survives Alt-Tab (no separate transparent window).
 | Feature | Hotkey | What it does |
 |---|---|---|
 | **Status panel** | `F6` | FPS counter with a 24-sample sparkline, phase name, current room, sanity, sprint stamina, ghost type, distance to the ghost, favourite room, current ghost room, measured ghost speed. The accent colour follows the phase and turns red during a hunt. |
-| **Ghost skeleton** | `F7` | Collects the ghost's bone transforms and projects the skeleton as glowing strokes. Rebuilt at 25 Hz normally and 12.5 Hz during a hunt (managed calls are the expensive part). |
+| **Ghost skeleton** | `F7` | Collects the ghost's bone transforms and draws a tapered, side-tinted skeleton: a dark halo, bright outline, filled body and a one-pixel core, with a pulse that travels outward from the hips. Spine/head are white-cyan, the left side teal and the right side blue; during a hunt they turn white/red/orange. Rebuilt at 25 Hz normally and 12.5 Hz during a hunt. |
 | **EMF markers** | `F8` | A badge over every active ghost interaction, projected with the game camera. Shows the EMF level and the remaining 5-second photo window. Hidden while the ghost is off-screen. |
 | **Infinite sprint** | `F9` | Keeps the local player's sprint stamina at its maximum. |
 | **Off-screen indicator** | menu / on by default | When the ghost is outside the frustum, a chevron at the screen edge points at it and a chip shows the distance in metres. |
@@ -452,6 +452,40 @@ tiles are copied as opaque `VK_FORMAT_B8G8R8A8_UNORM` rectangles. That is why th
 off-screen chip and EMF badges are drawn as plates instead of alpha text on top of
 the game.
 
+### Skeleton style
+
+The ghost skeleton ("Wraith" style) is built from the same 21 `HumanBodyBones`
+segments, but the stroke is tapered and layered instead of a constant-width line:
+
+| Layer | Width | Colour |
+|---|---|---|
+| outer halo | bone + 6 px | side colour × 0.10 |
+| inner halo | bone + 3 px | side colour × 0.18 |
+| outline | bone | side colour |
+| fill | bone − 2 px | side colour × 0.55, fading along the bone |
+| core | 1 px | side colour mixed with white |
+
+Per-joint widths come from a table (hips 7 px, chest 6.5, neck 3.4, hands 2,
+toes 1.6, …), so limbs taper from thick to thin. The tint follows the side of the
+body — spine/head `#eafffb`, left `#6ff2e4`, right `#8fb4ff` — and a hunt switches
+the palette to `#ffe1e1`/`#ff4a4a`/`#ff8a4a`.
+
+A pulse runs outward from the hips by tree depth (≈3.2 depths/s; 6 during a
+hunt), boosting width by 35 % and brightness by 40–60 % on the bones it crosses.
+At distance the whole stroke scales down: width ×1→0.55 and brightness ×1→0.65
+between 3 m and 40 m; the outer halo disappears past 75 % and the anchor ticks
+past 70 %.
+
+Joints have three classes: anchors at the hips and head (ring, dot and four
+ticks), rings at the upper legs, knees, upper arms and elbows, and simple dots
+everywhere else. Each joint is still a **fully painted square**, because a
+buffer→image copy cannot blend and must never copy a transparent pixel over the
+game. The same constraint is why the halo is a dark solid rather than a true
+translucent glow.
+
+`PHASMO_VK_ESP_TEST=1` replaces the collected bones with a synthetic stick figure
+so the whole stroke can be inspected without a contract.
+
 ### Game-state reader
 
 `gamestate_init()` opens `/proc/self/mem` (read-only) and resolves il2cpp classes
@@ -603,7 +637,8 @@ src/render/
   markers_ghost.c            off-screen chevron and distance chip
   markers_props.c            bone, fuse and cursed markers
   markers_players.c          player skeletons and nicknames
-  skeleton.c                 ghost skeleton cache and strokes
+  skeleton.c                 ghost skeleton cache and reprojection
+  skeleton_style.c           Wraith-style tapered, layered skeleton painter
   settings.c                 load/save/debounce
   hotkeys.c                  evdev key handling
   font.c                     FreeType loader and glyph cache
@@ -625,9 +660,9 @@ Makefile, CMakeLists.txt     two build systems
 run.sh, VK_LAYER_*.json      launch wrapper and layer manifest
 ```
 
-Roughly 8.7k lines across 60+ files; no file exceeds ~360 lines except the
-vendored font table. Each component owns one concern and includes a narrow
-header.
+Roughly 9k lines across 60+ files; most files stay in the 100–300 range, with the
+skeleton painter and the font loader around 400. Each component owns one concern
+and includes a narrow header.
 
 ---
 
