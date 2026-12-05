@@ -5,7 +5,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-static char g_path[256] = "/tmp/phasmosdk-vk.log";
+static char g_path[256] = "/tmp/PhasmoHook-vk.log";
 
 void pha_log_init(const char *path) {
     const char *override = getenv("PHA_LOG_PATH");

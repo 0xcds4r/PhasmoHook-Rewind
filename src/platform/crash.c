@@ -10,7 +10,7 @@
 #include <ucontext.h>
 #include <unistd.h>
 
-#define CRASH_LOG "/tmp/phasmosdk-crash.log"
+#define CRASH_LOG "/tmp/PhasmoHook-crash.log"
 
 volatile const char *g_crash_phase = "startup";
 static __thread const char *t_crash_phase = NULL;

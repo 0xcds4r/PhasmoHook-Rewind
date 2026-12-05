@@ -15,7 +15,7 @@ void gamestate_dump_player(void) {
     if (player == 0) {
         return;
     }
-    FILE *file = fopen("/tmp/phasmosdk-vk.log", "a");
+    FILE *file = fopen("/tmp/PhasmoHook-vk.log", "a");
     if (file == NULL) {
         return;
     }
@@ -51,7 +51,7 @@ void gamestate_keep_stamina(unsigned long long player) {
         static int logged = 0;
         if (!logged) {
             logged = 1;
-            FILE *file = fopen("/tmp/phasmosdk-vk.log", "a");
+            FILE *file = fopen("/tmp/PhasmoHook-vk.log", "a");
             if (file != NULL) {
                 fprintf(file, "stamina: unexpected class %s at %p\n", name ? name : "?",
                         (void *)stamina);
@@ -80,7 +80,7 @@ void gamestate_keep_stamina(unsigned long long player) {
         gm_read_mem(stamina + 0x48, &extra[1], sizeof(float));
         unsigned char flags[10] = {0};
         gm_read_mem(stamina + 0x30, flags, sizeof(flags));
-        FILE *file = fopen("/tmp/phasmosdk-vk.log", "a");
+        FILE *file = fopen("/tmp/PhasmoHook-vk.log", "a");
         if (file != NULL) {
             fprintf(file,
                     "stamina: timer %.2f current %.2f 44 %.2f 48 %.2f flags %u%u%u%u%u%u%u%u%u%u\n",

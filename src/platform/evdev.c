@@ -142,7 +142,7 @@ int evdevinput_init(void) {
         }
         g_fds[g_count++] = fd;
     }
-    FILE *log = fopen("/tmp/phasmosdk-vk.log", "a");
+    FILE *log = fopen("/tmp/PhasmoHook-vk.log", "a");
     if (log != NULL) {
         fprintf(log, "evdevinput: %d devices\n", g_count);
         fclose(log);

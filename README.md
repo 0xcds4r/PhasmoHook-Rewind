@@ -32,7 +32,7 @@ Produces `build/libphasmovk_overlay.so`. Load it with the provided layer JSON in
 ## Hotkeys
 
 `F6` panel, `F7` skeleton, `F8` EMF markers, `F9` sprint, `F11` menu.
-All toggles persist in `~/.config/phasmosdk/overlay.conf`.
+All toggles persist in `~/.config/PhasmoHook/overlay.conf`.
 
 ## License
 

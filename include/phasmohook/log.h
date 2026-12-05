@@ -1,4 +1,4 @@
-// Append-only diagnostics log (/tmp/phasmosdk-vk.log by default).
+// Append-only diagnostics log (/tmp/PhasmoHook-vk.log by default).
 #pragma once
 
 // File the log is written to; PHA_LOG_PATH may override it at runtime.

@@ -99,7 +99,7 @@ void rasterize_menu(int *out_x, int *out_y, int *out_w, int *out_h, uint32_t scr
     // 3 px accent on the left.
     panel_rect(1, MENU_ROW + 2, 3, MENU_HEIGHT - 4, theme);
 
-    menu_text_scaled(16, MENU_ROW + 14, "PhasmoSDK", 3, theme[0], theme[1], theme[2]);
+    menu_text_scaled(16, MENU_ROW + 14, "PhasmoHook", 3, theme[0], theme[1], theme[2]);
     draw_text(18, MENU_ROW + 48, "CONTROL PANEL // BUILD 0.4", dim[0], dim[1], dim[2]);
     const char *status = "STATUS: ACTIVE";
     const char *profile = "PROFILE: DEFAULT";

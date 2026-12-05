@@ -130,7 +130,7 @@ static FontGlyph g_cache[FONT_CACHE_SIZE];
 static int g_cache_count = 0;
 
 static void font_log(const char *format, ...) {
-    FILE *file = fopen("/tmp/phasmosdk-vk.log", "a");
+    FILE *file = fopen("/tmp/PhasmoHook-vk.log", "a");
     if (file == NULL) {
         return;
     }

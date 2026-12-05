@@ -83,12 +83,12 @@ export STEAM_COMPAT_DATA_PATH="$COMPAT"
 export SteamAppId=739630
 export SteamGameId=739630
 
-echo "log: /tmp/phasmosdk-vk.log"
+echo "log: /tmp/PhasmoHook-vk.log"
 "$PROTON" run "$GAME/Phasmophobia.exe" >/dev/null 2>&1 &
 GAME_PID=$!
 
 if [[ "$MODE" == "--log" ]]; then
     sleep 3
-    tail -n +1 -f /tmp/phasmosdk-vk.log &
+    tail -n +1 -f /tmp/PhasmoHook-vk.log &
 fi
 wait "$GAME_PID"

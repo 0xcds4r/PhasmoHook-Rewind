@@ -137,9 +137,9 @@ int rasterize_loading(uint32_t screen_width, uint32_t screen_height, int phase, 
         y = 40;
     }
     int count = 0;
-    loading_text(xs, ys, sizes, &count, x + 3, y + 3, "PhasmoSDK", 20, 70, 64, 4, 3, 5,
+    loading_text(xs, ys, sizes, &count, x + 3, y + 3, "PhasmoHook", 20, 70, 64, 4, 3, 5,
                  screen_width, screen_height);
-    loading_text(xs, ys, sizes, &count, x, y, "PhasmoSDK", ink[0], ink[1], ink[2], 4, 3, 5,
+    loading_text(xs, ys, sizes, &count, x, y, "PhasmoHook", ink[0], ink[1], ink[2], 4, 3, 5,
                  screen_width, screen_height);
     loading_text(xs, ys, sizes, &count, x + 2, y + 44, "by 0xcds4r", dim[0], dim[1], dim[2], 1, 0,
                  1, screen_width, screen_height);

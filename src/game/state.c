@@ -108,7 +108,7 @@ void gamestate_poll(GameState *state) {
             static uintptr_t logged_local = 0;
             if (local_player != logged_local) {
                 logged_local = local_player;
-                FILE *file = fopen("/tmp/phasmosdk-vk.log", "a");
+                FILE *file = fopen("/tmp/PhasmoHook-vk.log", "a");
                 if (file != NULL) {
                     fprintf(file, "local: %p\n", (void *)local_player);
                     for (unsigned off = 0x18; off <= 0x80; off += 8) {
@@ -333,7 +333,7 @@ void gamestate_poll(GameState *state) {
                 used += snprintf(dump + used, sizeof(dump) - (size_t)used, " %d:%p/%d", i,
                                  (void *)item, item != 0 ? (int)(gm_read_u64(item + 0x10) != 0) : 0);
             }
-            FILE *file = fopen("/tmp/phasmosdk-vk.log", "a");
+            FILE *file = fopen("/tmp/PhasmoHook-vk.log", "a");
             if (file != NULL) {
                 fprintf(file, "%s\n", dump);
                 fclose(file);
@@ -346,7 +346,7 @@ void gamestate_poll(GameState *state) {
         const double null_now = (double)null_ts.tv_sec + null_ts.tv_nsec / 1e9;
         if (null_now - last_null_log > 3.0) {
             last_null_log = null_now;
-            FILE *file = fopen("/tmp/phasmosdk-vk.log", "a");
+            FILE *file = fopen("/tmp/PhasmoHook-vk.log", "a");
             if (file != NULL) {
                 fprintf(file, "cursed: controller null (%p) level %p\n",
                         (void *)cursed_controller, (void *)level);

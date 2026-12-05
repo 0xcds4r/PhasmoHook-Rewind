@@ -33,11 +33,11 @@ static void settings_path(char *out, size_t size) {
     const char *xdg = getenv("XDG_CONFIG_HOME");
     const char *home = getenv("HOME");
     if (xdg != NULL && xdg[0] != 0) {
-        snprintf(out, size, "%s/phasmosdk/overlay.conf", xdg);
+        snprintf(out, size, "%s/PhasmoHook/overlay.conf", xdg);
     } else if (home != NULL && home[0] != 0) {
-        snprintf(out, size, "%s/.config/phasmosdk/overlay.conf", home);
+        snprintf(out, size, "%s/.config/PhasmoHook/overlay.conf", home);
     } else {
-        snprintf(out, size, "/tmp/phasmosdk-overlay.conf");
+        snprintf(out, size, "/tmp/PhasmoHook-overlay.conf");
     }
 }
 

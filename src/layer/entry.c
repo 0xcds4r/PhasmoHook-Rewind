@@ -11,7 +11,7 @@
 // --- logging ----------------------------------------------------------------
 
 void log_line(const char *format, ...) {
-    FILE *file = fopen("/tmp/phasmosdk-vk.log", "a");
+    FILE *file = fopen("/tmp/PhasmoHook-vk.log", "a");
     if (file == NULL) {
         return;
     }
